@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require 'English'
 require_relative 'release_utils'
 
 namespace :git do
@@ -12,35 +13,37 @@ namespace :git do
     puts 'TASK END: git:check_workspace'
   end
 
-  desc 'Ensure the git repo is free of unstaged or untracked files'
+  desc 'Ensure the git repo has no staged or unstaged changes to tracked files'
   task :require_clean_workspace do
     puts 'TASK START: git:require_clean_workspace'
-    status = `git diff --shortstat -ignore-submodules 2> /dev/null | tail -n1`
-    unless status == ''
+    status = `git status --porcelain --untracked-files=no --ignore-submodules`
+    unless $CHILD_STATUS.success? && status.empty?
       warn('workspace must be clean to release')
       exit(1)
     end
     puts 'TASK END: git:require_clean_workspace'
   end
 
-  desc 'Ensure the git repo is on main'
+  desc 'Ensure the git repo is on main, tracking origin/main'
   task :require_main do
     puts 'TASK START: git:require_main'
     status = `git status --porcelain=v2 --branch 2> /dev/null`
-    unless status.include? 'branch.ab +0 -0'
-      warn('workspace must be in sync with remote ' \
-           'origin/main branch to release')
+    unless status.include?('branch.head main') &&
+           status.include?('branch.upstream origin/main')
+      warn('workspace must be on the main branch, tracking origin/main, ' \
+           'to release')
       exit(1)
     end
     puts 'TASK END: git:require_main'
   end
 
-  desc 'Ensure the git repo is up to date/in sync with origin'
+  desc 'Ensure the git repo is in sync with origin (after fetching)'
   task :require_up_to_date do
     puts 'TASK START: git:require_up_to_date'
     status = `git fetch && git status --porcelain=v2 --branch 2> /dev/null`
-    unless status.include? 'branch.upstream origin/main'
-      warn('workspace must be on main branch to release')
+    unless status.include? 'branch.ab +0 -0'
+      warn('workspace must be in sync with remote origin/main branch ' \
+           'to release')
       exit(1)
     end
     puts 'TASK END: git:require_up_to_date'

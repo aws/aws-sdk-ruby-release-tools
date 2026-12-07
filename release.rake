@@ -28,6 +28,7 @@ namespace :release do
   task check: [
     'release:require_release_test_task',
     'release:require_version',
+    'release:require_new_version',
     'github:require_access_token',
     'gems:require_credentials'
   ]
@@ -36,8 +37,8 @@ namespace :release do
   task :require_release_test_task do
     puts 'TASK START: release:require_release_test_task'
     unless Rake::Task.task_defined?('release:test')
-      raise 'Missing task release:test. Implement a release:test task that ' /
-            'runs tests (unit and/or integration) that are required for ' /
+      raise 'Missing task release:test. Implement a release:test task that ' \
+            'runs tests (unit and/or integration) that are required for ' \
             'release.'
     end
     puts 'TASK END: release:require_release_test_task'
@@ -50,7 +51,24 @@ namespace :release do
       warn('usage: VERSION=x.y.z rake release')
       exit(1)
     end
+    unless ENV['VERSION'].match?(/\A\d+\.\d+\.\d+(\.\w+)*\z/)
+      warn('VERSION must look like x.y.z (or x.y.z.rc1), ' \
+           "got: #{ENV['VERSION']}")
+      exit(1)
+    end
     puts 'TASK END: release:require_version'
+  end
+
+  desc 'require VERSION to be higher than the current version'
+  task :require_new_version do
+    puts 'TASK START: release:require_new_version'
+    current = File.read('VERSION').strip
+    unless Gem::Version.new(ENV['VERSION']) > Gem::Version.new(current)
+      warn("VERSION #{ENV['VERSION']} must be higher than the current " \
+           "version #{current}")
+      exit(1)
+    end
+    puts 'TASK END: release:require_new_version'
   end
 
   desc 'bumps the VERSION file'
