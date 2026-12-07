@@ -30,7 +30,6 @@ namespace :changelog do
     changelog = lines.join + changelog
     File.open('CHANGELOG.md', 'w', encoding: 'UTF-8') { |f| f.write(changelog) }
     sh('git add CHANGELOG.md')
-    sh("git commit -m 'Added next release section to the changelog. [ci skip]'")
     puts 'TASK END: changelog:unreleased_changes'
   end
 end

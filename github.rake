@@ -14,6 +14,29 @@ namespace :github do
     puts 'TASK END: github:require_access_token'
   end
 
+  desc 'Open a pull request for the release branch'
+  task :pull_request do
+    puts 'TASK START: github:pull_request'
+    require 'octokit'
+
+    gh = Octokit::Client.new(access_token: ENV['AWS_SDK_FOR_RUBY_GH_TOKEN'])
+    origin = `git remote get-url origin`
+    repo = github_repo_slug(origin)
+    unless repo
+      warn("Could not determine the GitHub repository from origin: #{origin}")
+      exit(1)
+    end
+    head = "#{repo.split('/').first}:#{release_branch}"
+    pull = gh.pull_requests(repo, state: 'open', head: head).first
+    pull ||= gh.create_pull_request(
+      repo, 'main', release_branch,
+      "Release v#{ENV['VERSION']}", changelog_latest
+    )
+    ensure_release_dir
+    File.write(File.join(release_dir, 'pull_request_url'), pull.html_url)
+    puts 'TASK END: github:pull_request'
+  end
+
   desc 'Push a new github release'
   idempotent_task :release do
     puts 'TASK START: github:release'
