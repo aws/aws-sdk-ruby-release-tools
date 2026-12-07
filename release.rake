@@ -60,10 +60,17 @@ namespace :release do
     puts 'TASK END: release:require_version'
   end
 
-  desc 'require VERSION to be higher than the current version'
+  desc 'require VERSION to be higher than the released version on main'
   task :require_new_version do
     puts 'TASK START: release:require_new_version'
-    current = File.read('VERSION').strip
+    # Read VERSION from origin/main, not the working tree: once
+    # release:bump_version has run, the working tree already holds the new
+    # version, and a re-run after a failure would be rejected.
+    current = `git show origin/main:VERSION 2> /dev/null`.strip
+    if current.empty?
+      warn('Could not read VERSION from origin/main')
+      exit(1)
+    end
     unless Gem::Version.new(ENV['VERSION']) > Gem::Version.new(current)
       warn("VERSION #{ENV['VERSION']} must be higher than the current " \
            "version #{current}")

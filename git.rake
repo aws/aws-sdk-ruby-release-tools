@@ -52,7 +52,13 @@ namespace :git do
   desc 'Commit the release changes on a new release branch'
   idempotent_task :commit_release do
     puts 'TASK START: git:commit_release'
-    sh("git switch -c #{release_branch}")
+    # Safe to re-run if a previous run created the branch but did not commit.
+    if system("git rev-parse --verify --quiet refs/heads/#{release_branch}",
+              out: File::NULL)
+      sh("git switch #{release_branch}")
+    else
+      sh("git switch -c #{release_branch}")
+    end
     sh("git commit -m \"Bumped version to v#{ENV['VERSION']}\"")
     puts 'TASK END: git:commit_release'
   end
