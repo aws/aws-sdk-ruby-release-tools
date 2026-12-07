@@ -32,8 +32,11 @@ namespace :gems do
            'Secrets Manager, copy only the key string, not the JSON.')
       exit(1)
     end
-    unless File.stat(path).mode.nobits?(0o077)
-      warn('`~/.gem/credentials` must not be readable by others: ' \
+    # Match RubyGems' own check (Gem::ConfigFile#check_credentials_permissions)
+    # so the release fails here instead of at gem push: exactly 0600, and
+    # skipped on Windows, which does not report 0600 as 0600.
+    unless Gem.win_platform? || (File.stat(path).mode & 0o777) == 0o600
+      warn('`~/.gem/credentials` must have permissions 0600: ' \
            'chmod 0600 ~/.gem/credentials')
       exit(1)
     end
