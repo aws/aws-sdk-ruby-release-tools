@@ -50,3 +50,15 @@ def changelog_latest
   end
   lines[0..-2].join
 end
+
+# Returns "owner/repo" for a GitHub remote URL. Handles SSH
+# (git@github.com:owner/repo.git, ssh://git@github.com/owner/repo.git) and
+# HTTPS (https://github.com/owner/repo.git) remotes, with or without a
+# trailing .git. Returns nil if the URL is not a GitHub remote.
+def github_repo_slug(remote_url)
+  match = remote_url.to_s.strip.match(
+    %r{\A(?:ssh://|https://|git://)?(?:[^@/\s]+@)?github\.com[:/]
+       (?<owner>[^/\s]+)/(?<repo>[^/\s]+?)(?:\.git)?/?\z}x
+  )
+  match && "#{match[:owner]}/#{match[:repo]}"
+end

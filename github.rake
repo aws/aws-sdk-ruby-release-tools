@@ -7,8 +7,8 @@ namespace :github do
   task :require_access_token do
     puts 'TASK START: github:require_access_token'
     unless ENV['AWS_SDK_FOR_RUBY_GH_TOKEN']
-      warn('Github credentials for the automation account are required.: ' \
-           "export ENV['AWS_SDK_FOR_RUBY_GH_TOKEN']")
+      warn('A GitHub personal access token with repo and workflow scope is ' \
+           "required: export AWS_SDK_FOR_RUBY_GH_TOKEN='<token>'")
       exit(1)
     end
     puts 'TASK END: github:require_access_token'
@@ -20,10 +20,12 @@ namespace :github do
     require 'octokit'
 
     gh = Octokit::Client.new(access_token: ENV['AWS_SDK_FOR_RUBY_GH_TOKEN'])
-    repo = `git remote get-url origin`
-           .sub('ssh://', '')
-           .sub('git@github.com:', '')
-           .sub(".git\n", '').chomp
+    origin = `git remote get-url origin`
+    repo = github_repo_slug(origin)
+    unless repo
+      warn("Could not determine the GitHub repository from origin: #{origin}")
+      exit(1)
+    end
     tag_ref_sha = `git show-ref v#{ENV['VERSION']}`.split.first
     tag = gh.tag(repo, tag_ref_sha)
     date = tag.tagger.date.strftime('%Y-%m-%d')
