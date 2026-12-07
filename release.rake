@@ -29,6 +29,7 @@ namespace :release do
     'release:require_release_test_task',
     'release:require_version',
     'release:require_new_version',
+    'release:require_octokit',
     'github:require_access_token',
     'gems:require_credentials'
   ]
@@ -71,6 +72,20 @@ namespace :release do
     puts 'TASK END: release:require_new_version'
   end
 
+  desc 'require the octokit gem, which the gem repository must provide'
+  task :require_octokit do
+    puts 'TASK START: release:require_octokit'
+    begin
+      require 'octokit'
+    rescue LoadError
+      warn("The octokit gem is required to release. Add `gem 'octokit'` " \
+           "to the release group of this repository's Gemfile and run " \
+           '`bundle install`.')
+      exit(1)
+    end
+    puts 'TASK END: release:require_octokit'
+  end
+
   desc 'bumps the VERSION file'
   idempotent_task :bump_version do
     puts 'TASK START: release:bump_version'
@@ -103,6 +118,7 @@ namespace :release do
        '`VERSION=x.y.z rake release:finish`'
   task finish: [
     'release:require_version',
+    'release:require_octokit',
     'github:require_access_token',
     'gems:require_credentials',
     'git:sync_main',
