@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require 'fileutils'
+require 'open3'
 
 def gem_name
   gemspec_file = Dir.glob('*.gemspec').first
@@ -35,16 +36,35 @@ def idempotent_task(task_def)
 end
 
 def tag_message
-  issues = `git log $(git describe --tags --abbrev=0)...HEAD -E \
-              --grep '#[0-9]+' 2>/dev/null`
-  issues = issues.scan(%r{((?:\S+/\S+)?#\d+)}).flatten
+  references = release_references
   msg = String.new("Tag release v#{ENV['VERSION']}")
   msg << "\n\n"
-  unless issues.empty?
-    msg << "References: #{issues.uniq.sort.join(', ')}"
+  unless references.empty?
+    msg << "References: #{references.join(', ')}"
     msg << "\n\n"
   end
   msg << changelog_latest
+end
+
+# An issue or pull request reference: #123 or owner/repo#123.
+REFERENCE = %r{(?:[\w.-]+/[\w.-]+)?#\d+}.freeze
+
+# References in the messages of the commits since the last tag. Runs git
+# without a shell and reads only the commit messages (not author or
+# committer names).
+def release_references
+  last_tag, status = Open3.capture2(
+    'git', 'describe', '--tags', '--abbrev=0', err: File::NULL
+  )
+  return [] unless status.success?
+
+  log, status = Open3.capture2(
+    'git', 'log', '--format=%B', '-E', '--grep', '#[0-9]+',
+    "#{last_tag.strip}...HEAD", err: File::NULL
+  )
+  return [] unless status.success?
+
+  log.scan(REFERENCE).uniq.sort
 end
 
 VERSION_HEADER = /^\d+\.\d+\.\d+(\.[.\w]+)? [( ]\d\d\d\d-\d\d-\d\d[)]/.freeze

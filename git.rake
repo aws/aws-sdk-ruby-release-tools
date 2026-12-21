@@ -53,20 +53,20 @@ namespace :git do
   idempotent_task :commit_release do
     puts 'TASK START: git:commit_release'
     # Safe to re-run if a previous run created the branch but did not commit.
-    if system("git rev-parse --verify --quiet refs/heads/#{release_branch}",
-              out: File::NULL)
-      sh("git switch #{release_branch}")
+    if system('git', 'rev-parse', '--verify', '--quiet',
+              "refs/heads/#{release_branch}", out: File::NULL)
+      sh('git', 'switch', release_branch)
     else
-      sh("git switch -c #{release_branch}")
+      sh('git', 'switch', '-c', release_branch)
     end
-    sh("git commit -m \"Bumped version to v#{ENV['VERSION']}\"")
+    sh('git', 'commit', '-m', "Bumped version to v#{ENV['VERSION']}")
     puts 'TASK END: git:commit_release'
   end
 
   desc 'Push the release branch to the origin'
   idempotent_task :push_branch do
     puts 'TASK START: git:push_branch'
-    sh("git push origin #{release_branch}")
+    sh('git', 'push', 'origin', release_branch)
     puts 'TASK END: git:push_branch'
   end
 
@@ -88,17 +88,17 @@ namespace :git do
   desc 'Add a tag of the version release to the current commit'
   idempotent_task :tag do
     puts 'TASK START: git:tag'
-    # Don't use interpolation here: changelog entries often have
-    # backticks for formatting, and those will get run as commands
-    # here otherwise.
-    sh("git tag -a -m \"#{tag_message.gsub('`', '\\\`')}\" v#{ENV['VERSION']}")
+    # Pass the arguments separately so that no shell parses the tag message.
+    # It holds changelog entries and commit references, which can contain
+    # backticks, quotes and $(...).
+    sh('git', 'tag', '-a', '-m', tag_message, "v#{ENV['VERSION']}")
     puts 'TASK END: git:tag'
   end
 
   desc 'Push the version tag to the origin'
   idempotent_task :push_tag do
     puts 'TASK START: git:push_tag'
-    sh("git push origin v#{ENV['VERSION']}")
+    sh('git', 'push', 'origin', "v#{ENV['VERSION']}")
     puts 'TASK END: git:push_tag'
   end
 end

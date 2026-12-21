@@ -7,14 +7,14 @@ namespace :gems do
   task :build do
     puts 'TASK START: gems:build'
     sh('rm -f *.gem')
-    sh("gem build #{gem_name}.gemspec")
+    sh('gem', 'build', "#{gem_name}.gemspec")
     puts 'TASK END: gems:build'
   end
 
   desc 'Push (release) the gem to RubyGems'
   idempotent_task :push do
     puts 'TASK START: gems:push'
-    sh("gem push #{gem_name}-#{ENV['VERSION']}.gem")
+    sh('gem', 'push', "#{gem_name}-#{ENV['VERSION']}.gem")
     puts 'TASK END: gems:push'
   end
 
