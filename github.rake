@@ -49,7 +49,9 @@ namespace :github do
       warn("Could not determine the GitHub repository from origin: #{origin}")
       exit(1)
     end
-    tag_ref_sha = `git show-ref v#{ENV['VERSION']}`.split.first
+    out, status = Open3.capture2('git', 'show-ref', "v#{ENV['VERSION']}")
+    abort("Tag v#{ENV['VERSION']} not found") unless status.success?
+    tag_ref_sha = out.split.first
     tag = gh.tag(repo, tag_ref_sha)
     date = tag.tagger.date.strftime('%Y-%m-%d')
     release = gh.create_release(

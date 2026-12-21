@@ -50,8 +50,8 @@ end
 REFERENCE = %r{(?:[\w.-]+/[\w.-]+)?#\d+}.freeze
 
 # References in the messages of the commits since the last tag. Runs git
-# without a shell and reads only the commit messages (not author or
-# committer names).
+# without a shell. Trailer lines such as Co-authored-by and Signed-off-by
+# are dropped because they hold contributor names, not references.
 def release_references
   last_tag, status = Open3.capture2(
     'git', 'describe', '--tags', '--abbrev=0', err: File::NULL
@@ -64,7 +64,12 @@ def release_references
   )
   return [] unless status.success?
 
-  log.scan(REFERENCE).uniq.sort
+  without_trailers(log).scan(REFERENCE).uniq.sort
+end
+
+# Drops the trailer lines that hold contributor names.
+def without_trailers(log)
+  log.lines.grep_v(/^\s*(Co-authored-by|Signed-off-by):/i).join
 end
 
 VERSION_HEADER = /^\d+\.\d+\.\d+(\.[.\w]+)? [( ]\d\d\d\d-\d\d-\d\d[)]/.freeze
