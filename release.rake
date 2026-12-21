@@ -96,7 +96,7 @@ namespace :release do
   desc 'bumps the VERSION file'
   idempotent_task :bump_version do
     puts 'TASK START: release:bump_version'
-    sh("echo '#{ENV['VERSION']}' > VERSION")
+    File.write('VERSION', "#{ENV['VERSION']}\n")
     sh('git add VERSION')
     puts 'TASK END: release:bump_version'
   end
